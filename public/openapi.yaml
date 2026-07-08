@@ -1,0 +1,337 @@
+openapi: 3.0.3
+info:
+  title: Receipt Automation API
+  description: >
+    Upload receipt/invoice files (JPG, PNG, PDF), queue them for OCR and
+    AI-based data extraction, and manage the resulting invoices via full CRUD.
+    Authentication uses session cookies; log in first, then call the other
+    endpoints with the session cookie and the X-CSRF-TOKEN header for
+    mutating requests.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Auth
+  - name: Receipts
+  - name: Invoices
+paths:
+  /api/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user (also logs in)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '422':
+          description: Validation error (weak password, taken username)
+  /api/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '401':
+          description: Invalid credentials
+  /api/logout:
+    post:
+      tags: [Auth]
+      summary: Log out
+      responses:
+        '200':
+          description: Session ended
+  /api/me:
+    get:
+      tags: [Auth]
+      summary: Current user
+      responses:
+        '200':
+          description: The authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '401':
+          description: Not authenticated
+  /api/receipts:
+    get:
+      tags: [Receipts]
+      summary: List your uploaded files
+      responses:
+        '200':
+          description: Receipts owned by the current user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Receipt'
+    post:
+      tags: [Receipts]
+      summary: Upload a receipt/invoice file (JPG, PNG or PDF)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: File stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '422':
+          description: Rejected file type or size
+  /api/receipts/{id}:
+    get:
+      tags: [Receipts]
+      summary: Retrieve one receipt (including extracted data)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The receipt
+        '404':
+          description: Not found (or owned by another user)
+    delete:
+      tags: [Receipts]
+      summary: Delete a receipt and its file
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Deleted
+        '404':
+          description: Not found
+  /api/receipts/{id}/process:
+    post:
+      tags: [Receipts]
+      summary: Queue the receipt for OCR + AI extraction (FIFO)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '202':
+          description: Queued
+        '200':
+          description: Already queued or processing
+        '404':
+          description: Not found
+  /api/receipts/{id}/status:
+    get:
+      tags: [Receipts]
+      summary: Processing status
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Current status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [uploaded, queued, processing, done, error]
+                  error_message:
+                    type: string
+                    nullable: true
+  /api/receipts/{id}/json:
+    get:
+      tags: [Receipts]
+      summary: The extracted JSON
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Extraction result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractionResult'
+        '409':
+          description: Not processed yet
+  /api/invoices:
+    get:
+      tags: [Invoices]
+      summary: List your invoices
+      responses:
+        '200':
+          description: Invoices with contractor, items and payments
+    post:
+      tags: [Invoices]
+      summary: Create an invoice manually
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoicePayload'
+      responses:
+        '201':
+          description: Created
+  /api/invoices/{id}:
+    get:
+      tags: [Invoices]
+      summary: Retrieve one invoice
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The invoice
+        '404':
+          description: Not found
+    put:
+      tags: [Invoices]
+      summary: Update an invoice (fields present in the body are replaced)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoicePayload'
+      responses:
+        '200':
+          description: Updated
+        '404':
+          description: Not found
+    delete:
+      tags: [Invoices]
+      summary: Delete an invoice
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Deleted
+        '404':
+          description: Not found
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  schemas:
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: jan.kowalski
+        password:
+          type: string
+          format: password
+    UserInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+    Receipt:
+      type: object
+      properties:
+        id:
+          type: integer
+        original_filename:
+          type: string
+        mime_type:
+          type: string
+        uploaded_at:
+          type: string
+        status:
+          type: string
+          enum: [uploaded, queued, processing, done, error]
+        error_message:
+          type: string
+          nullable: true
+        has_json:
+          type: boolean
+    ExtractionResult:
+      type: object
+      properties:
+        contractor:
+          type: object
+          properties:
+            name: { type: string, nullable: true }
+            address: { type: string, nullable: true }
+            nip: { type: string, nullable: true }
+        items:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              name: { type: string, nullable: true }
+              quantity: { type: number, nullable: true }
+              unitPrice: { type: number, nullable: true }
+              value: { type: number, nullable: true }
+        payment:
+          type: object
+          properties:
+            amount: { type: number, nullable: true }
+            currency: { type: string, nullable: true }
+            method: { type: string, nullable: true }
+            date: { type: string, nullable: true }
+    InvoicePayload:
+      type: object
+      properties:
+        invoice_date: { type: string, nullable: true }
+        total_amount: { type: number, nullable: true }
+        currency: { type: string, nullable: true }
+        contractor:
+          type: object
+          nullable: true
+          properties:
+            name: { type: string, nullable: true }
+            address: { type: string, nullable: true }
+            nip: { type: string, nullable: true }
+        items:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              name: { type: string, nullable: true }
+              quantity: { type: number, nullable: true }
+              unit_price: { type: number, nullable: true }
+              value: { type: number, nullable: true }
+        payments:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              amount: { type: number, nullable: true }
+              currency: { type: string, nullable: true }
+              method: { type: string, nullable: true }
+              date: { type: string, nullable: true }

@@ -1,0 +1,111 @@
+* { box-sizing: border-box; }
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  background: #f4f5f7;
+  color: #1c1e21;
+}
+
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.1rem; margin-top: 0; }
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #24292f;
+  color: #fff;
+  padding: 0.8rem 1.5rem;
+}
+
+.topbar #whoami { margin-right: 0.8rem; }
+
+.auth-page {
+  max-width: 24rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+.dashboard {
+  max-width: 56rem;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #d8dbe0;
+  border-radius: 8px;
+  padding: 1.2rem;
+  margin-bottom: 1.2rem;
+}
+
+label { display: block; margin-bottom: 0.8rem; }
+
+input[type="text"], input[type="password"], input:not([type]) {
+  display: block;
+  width: 100%;
+  padding: 0.45rem;
+  margin-top: 0.25rem;
+  border: 1px solid #b9bec7;
+  border-radius: 5px;
+  font-size: 1rem;
+}
+
+button {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+  margin-right: 0.4rem;
+}
+
+button:hover { background: #1d4ed8; }
+
+button.secondary {
+  background: #e5e7eb;
+  color: #1c1e21;
+}
+
+button.secondary:hover { background: #d1d5db; }
+
+table { width: 100%; border-collapse: collapse; }
+
+th, td {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.status-uploaded  { background: #e5e7eb; }
+.status-queued,
+.status-processing { background: #fef3c7; color: #92400e; }
+.status-done      { background: #d1fae5; color: #065f46; }
+.status-error     { background: #fee2e2; color: #991b1b; }
+
+.message { padding: 0.5rem 0.8rem; border-radius: 5px; }
+.message.error { background: #fee2e2; color: #991b1b; }
+.message.ok    { background: #d1fae5; color: #065f46; }
+
+.hint { color: #6b7280; font-size: 0.9rem; }
+
+pre {
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 5px;
+  padding: 0.8rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
